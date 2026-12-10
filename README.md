@@ -26,8 +26,9 @@ Delete the `require("hypr.appspace")` line from `~/.config/hypr/hyprland.lua` an
 **Upgrading to 0.7.0:** requires Omarchy 4.6. Screen layout, resolution, scale and
 rotation are Omarchy's own now, so the **Monitors** tab and the `monitor`, `monitors` and
 `keep` commands are gone. Rules and workspace assignments carry over unchanged. Layouts
-AppSpace saved earlier stay in `rules.json` but are no longer written to Hyprland; set
-them once in Omarchy's monitor settings.
+AppSpace saved earlier stay in `rules.json`, under `monitors`, and are kept through every
+rewrite, but they are no longer written to Hyprland; set them once in Omarchy's monitor
+settings and copy values from there if you need the old ones.
 
 ### Uninstall
 

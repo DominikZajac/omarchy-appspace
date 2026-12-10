@@ -139,6 +139,12 @@ function normalize(raw) {
     if (keep) state.settings.shortcut = keep
   }
 
+  // Layouts that 0.6 saved under "monitors". Omarchy 4.6 owns monitors now and
+  // nothing here reads them, but they are carried through every rewrite so a
+  // user can still copy their old settings out of rules.json.
+  if (raw.monitors && typeof raw.monitors === "object" && !Array.isArray(raw.monitors)
+      && Object.keys(raw.monitors).length > 0) state.legacyMonitors = raw.monitors
+
   var alias_map = raw.aliases
   if (alias_map && typeof alias_map === "object") {
     for (var from in alias_map) {
@@ -173,6 +179,7 @@ function cloneState(state) {
   }
   for (var from in state.aliases) out.aliases[from] = state.aliases[from]
   out.settings = currentSettings(state)
+  if (state.legacyMonitors) out.legacyMonitors = state.legacyMonitors
   return out
 }
 
@@ -437,13 +444,15 @@ function rulesForWorkspace(state, workspace) {
 }
 
 function toJson(state) {
-  return JSON.stringify({
+  var out = {
     "version": SCHEMA_VERSION,
     "rules": state.rules,
     "workspaces": state.workspaces,
     "aliases": state.aliases,
     "settings": currentSettings(state)
-  }, null, 2) + "\n"
+  }
+  if (state.legacyMonitors) out["monitors"] = state.legacyMonitors
+  return JSON.stringify(out, null, 2) + "\n"
 }
 
 // ------------------------------------------------------------------ Lua

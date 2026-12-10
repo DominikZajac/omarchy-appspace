@@ -957,3 +957,15 @@ test("search is fuzzy: sts2 finds Slay the Spire 2, plain substrings still work"
   assert.equal(Rules.matches("ffx", { name: "Firefox", cls: "firefox" }), true)
   assert.equal(Rules.matches("", row), true)
 })
+
+test("monitor layouts saved by 0.6 survive every rewrite of rules.json, and never reach the Lua", () => {
+  const legacy = { "LG Electronics MP59G 0x01010101": { mode: "1920x1080@74.97", x: 2102, y: 575, scale: 1, transform: 0, enabled: true } }
+  let state = Rules.normalize({ rules: [], monitors: legacy })
+  state = Rules.upsert(state, "vesktop", "3", true, "vesktop", true)
+  state = Rules.setWorkspaceMonitor(state, "3", "desc:LG")
+  const back = Rules.normalize(JSON.parse(Rules.toJson(state)))
+  assert.deepEqual(back.legacyMonitors, legacy)
+  assert.deepEqual(JSON.parse(Rules.toJson(back)).monitors, legacy)
+  assert.doesNotMatch(Rules.toLua(back), /hl\.monitor/)
+  assert.equal("monitors" in JSON.parse(Rules.toJson(Rules.normalize({ rules: [] }))), false)
+})
