@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "Rules.js" as Rules
 
@@ -79,7 +80,7 @@ Panel {
 
   readonly property string panelDescription: "Manage where apps open: which workspace, and on which monitor"
 
-  readonly property color foreground: root.bar ? root.bar.foreground : Color.foreground
+  readonly property color foreground: root.bar ? root.bar.foreground : Commons.Color.foreground
   readonly property string fontFamily: root.bar ? root.bar.fontFamily : Style.font.family
 
   // ------------------------------------------------------------- updates
@@ -1506,7 +1507,7 @@ Panel {
           visible: parent.shown && Rules.workspaceNumberEnabled(root.state)
           anchors.centerIn: parent
           text: parent.modelData === 10 ? "0" : String(parent.modelData)
-          color: Color.background
+          color: Commons.Color.background
           font.family: root.bar ? root.bar.fontFamily : Style.font.family
           font.pixelSize: Style.font.caption
           font.bold: true
@@ -1606,7 +1607,7 @@ Panel {
                 textFormat: Text.PlainText
                 anchors.right: parent.right
                 text: header.panel.updateInfo.text
-                color: header.panel.updateInfo.canUpdate ? Color.accent : Qt.darker(header.panel.foreground, 1.4)
+                color: header.panel.updateInfo.canUpdate ? Commons.Color.accent : Qt.darker(header.panel.foreground, 1.4)
                 font.family: header.panel.fontFamily
                 font.pixelSize: Style.font.caption
                 font.bold: header.panel.updateInfo.canUpdate
@@ -1622,7 +1623,7 @@ Panel {
                 bordered: true
                 focusable: true
                 foreground: header.panel.foreground
-                accent: Color.accent
+                accent: Commons.Color.accent
                 fontFamily: header.panel.fontFamily
                 onClicked: header.panel.updateInfo.canUpdate ? header.panel.runUpdate() : header.panel.checkForUpdates()
               }
@@ -1767,7 +1768,7 @@ Panel {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Style.space(6)
                     text: rowItem.modelData.running ? "•" : ""
-                    color: Color.accent
+                    color: Commons.Color.accent
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.body
                   }
@@ -1803,7 +1804,7 @@ Panel {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: root.ruleBadge(rowItem.modelData.rule).length > 0
                     text: root.ruleBadge(rowItem.modelData.rule)
-                    color: Color.accent
+                    color: Commons.Color.accent
                     font.family: root.fontFamily
                     font.pixelSize: Style.font.caption
                   }
@@ -1875,10 +1876,10 @@ Panel {
                 tooltipText: "Forget everything set for this app"
                 bordered: true
                 focusable: true
-                // Color.urgent is the palette's red, the same one ConfirmDialog
+                // Commons.Color.urgent is the palette's red, the same one ConfirmDialog
                 // paints destructive choices with.
-                foreground: Color.urgent
-                accent: Color.urgent
+                foreground: Commons.Color.urgent
+                accent: Commons.Color.urgent
                 fontFamily: root.fontFamily
                 onClicked: root.removeRule()
               }
@@ -1904,14 +1905,14 @@ Panel {
                 width: chip.implicitWidth + Style.space(12)
                 height: Style.space(17)
                 radius: height / 2
-                color: Util.alpha(sure ? Color.accent : root.foreground, 0.14)
+                color: Util.alpha(sure ? Commons.Color.accent : root.foreground, 0.14)
 
                 Text {
                   textFormat: Text.PlainText
                   id: chip
                   anchors.centerIn: parent
                   text: parent.sure ? "verified" : "guessed class"
-                  color: parent.sure ? Color.accent : root.foreground
+                  color: parent.sure ? Commons.Color.accent : root.foreground
                   opacity: parent.sure ? 1 : 0.7
                   font.family: root.fontFamily
                   font.pixelSize: Style.font.caption
@@ -2213,7 +2214,7 @@ Panel {
                   anchors.verticalCenter: parent.verticalCenter
                   text: wsRow.occupied ? "\u2022" : ""
                   width: Style.space(6)
-                  color: Color.accent
+                  color: Commons.Color.accent
                   font.family: root.fontFamily
                   font.pixelSize: Style.font.body
                 }
@@ -2605,7 +2606,7 @@ Panel {
           anchors.verticalCenter: parent.verticalCenter
           width: parent.width
           text: root.status
-          color: root.statusError ? "#ff6b6b" : Color.accent
+          color: root.statusError ? "#ff6b6b" : Commons.Color.accent
           opacity: root.status.length > 0 ? 1 : 0
           font.family: root.fontFamily
           font.pixelSize: Style.font.caption
