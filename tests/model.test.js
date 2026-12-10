@@ -891,26 +891,6 @@ test("the workspace strip in the bar is off by default and survives a round trip
   assert.equal(Rules.workspaceBarEnabled(Rules.setUpdateCheck(back, false)), true)
 })
 
-test("a monitor layout is written as hl.monitor by description and survives a round trip", () => {
-  let state = Rules.setMonitor(Rules.emptyState(), "desc:LG Electronics MP59G 0x01010101",
-    { mode: "1920x1080@74.97", x: 2102, y: 680, scale: 1 })
-  assert.ok(state)
-  const lua = Rules.toLua(state)
-  assert.match(lua, /hl\.monitor\(\{ output = "desc:LG Electronics MP59G 0x01010101", mode = "1920x1080@74\.97", position = "2102x680", scale = 1, transform = 0 \}\)/)
-  const back = Rules.normalize(JSON.parse(Rules.toJson(state)))
-  assert.deepEqual(back.monitors, state.monitors)
-})
-
-test("a monitor layout that is not plain numbers is refused, and a disabled one says so", () => {
-  const base = Rules.emptyState()
-  assert.equal(Rules.setMonitor(base, "X", { mode: "1920x1080\", os.execute(\"x\")" }), null)
-  assert.equal(Rules.setMonitor(base, "X", { scale: 99 }), null)
-  assert.equal(Rules.setMonitor(base, "X", { transform: 9 }), null)
-  assert.equal(Rules.setMonitor(base, "X", { x: "1; boom" }), null)
-  const off = Rules.setMonitor(base, "X", { enabled: false })
-  assert.match(Rules.toLua(off), /hl\.monitor\(\{ output = "desc:X", disabled = true \}\)/)
-})
-
 test("only the lowest slot a monitor owns is its starting workspace; every owned slot is pinned to it", () => {
   let state = Rules.emptyState()
   state = Rules.setWorkspaceMonitor(state, "2", "desc:LG")
@@ -957,4 +937,23 @@ test("showing the bar icon, the shortcut and the other settings survive a round 
   assert.equal(Rules.workspaceNumberEnabled(back), false)
   assert.equal(Rules.showIconEnabled(Rules.emptyState()), true)
   assert.equal(Rules.shortcutOf(Rules.normalize({ settings: { shortcut: "SUPER + code:10" } })), "")
+})
+
+test("a rule for a class with spaces survives a round trip (Slay the Spire 2)", () => {
+  let state = Rules.upsert(Rules.emptyState(), "Slay the Spire 2", "4", true, "Slay the Spire 2", true)
+  const back = Rules.normalize(JSON.parse(Rules.toJson(state)))
+  assert.equal(back.rules.length, 1)
+  assert.equal(back.rules[0]["class"], "Slay the Spire 2")
+  assert.equal(back.rules[0]["workspace"], "4")
+  assert.equal(Rules.normalize({ rules: [{ class: "@@startup_wm_class", workspace: "2" }] }).rules.length, 0)
+})
+
+test("search is fuzzy: sts2 finds Slay the Spire 2, plain substrings still work", () => {
+  const row = { name: "Slay the Spire 2", cls: "Slay the Spire 2" }
+  assert.equal(Rules.matches("sts2", row), true)
+  assert.equal(Rules.matches("spire", row), true)
+  assert.equal(Rules.matches("Slay 2", row), true)
+  assert.equal(Rules.matches("xyz", row), false)
+  assert.equal(Rules.matches("ffx", { name: "Firefox", cls: "firefox" }), true)
+  assert.equal(Rules.matches("", row), true)
 })

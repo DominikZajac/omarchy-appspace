@@ -26,7 +26,7 @@ var SCHEMA_VERSION = 6
 // as its launcher entry and once as the window it actually opens.
 
 function emptyState() {
-  return { rules: [], workspaces: {}, aliases: {}, settings: { updateCheck: true, workspaceBar: false, workspaceNumber: true, showIcon: true, shortcut: "" }, monitors: {} }
+  return { rules: [], workspaces: {}, aliases: {}, settings: { updateCheck: true, workspaceBar: false, workspaceNumber: true, showIcon: true, shortcut: "" } }
 }
 
 // Measured at login on a busy session, Steam's first window took up to 38 s and
@@ -94,7 +94,8 @@ function normalize(raw) {
     if (cls.length === 0) continue
     // A rule written for a placeholder class (see declaredClass) can never
     // fire, so it is dropped rather than carried around as a verified rule.
-    if (declaredClass(cls) !== cls) continue
+    // Spaces are fine here: real windows carry them ("Slay the Spire 2").
+    if (isPlaceholderClass(cls)) continue
     var rule = makeRule(entry)
     if (isEmptyRule(rule)) continue
     state.rules.push(rule)
@@ -138,15 +139,6 @@ function normalize(raw) {
     if (keep) state.settings.shortcut = keep
   }
 
-  // Monitor layout, keyed by the monitor's description (make, model, serial),
-  // which survives a dock renaming its connectors.
-  if (raw.monitors && typeof raw.monitors === "object") {
-    for (var mkey in raw.monitors) {
-      var cleaned = cleanMonitor(raw.monitors[mkey])
-      if (cleaned && String(mkey).length > 0) state.monitors[String(mkey)] = cleaned
-    }
-  }
-
   var alias_map = raw.aliases
   if (alias_map && typeof alias_map === "object") {
     for (var from in alias_map) {
@@ -180,7 +172,6 @@ function cloneState(state) {
     out.workspaces[key] = { "monitor": entry["monitor"], "persistent": entry["persistent"] }
   }
   for (var from in state.aliases) out.aliases[from] = state.aliases[from]
-  for (var mk in state.monitors) out.monitors[mk] = cleanMonitor(state.monitors[mk])
   out.settings = currentSettings(state)
   return out
 }
@@ -451,7 +442,6 @@ function toJson(state) {
     "rules": state.rules,
     "workspaces": state.workspaces,
     "aliases": state.aliases,
-    "monitors": state.monitors,
     "settings": currentSettings(state)
   }, null, 2) + "\n"
 }
@@ -544,7 +534,7 @@ var SLOT_HELPER = [
   "  local want = (tostring(desc or \"\"):gsub(\"^desc:\", \"\"))",
   "  if want == \"\" then return nil end",
   "  local base = os.getenv(\"XDG_STATE_HOME\") or ((os.getenv(\"HOME\") or \"\") .. \"/.local/state\")",
-  "  local f = io.open(base .. \"/omarchy/monitor-workspaces\", \"r\")",
+  "  local f = io.open(base .. \"/omarchy/monitors/workspaces\", \"r\")",
   "  if not f then return nil end",
   "  local found = nil",
   "  for line in f:lines() do",
@@ -566,79 +556,6 @@ var SLOT_HELPER = [
   "end"
 ]
 
-// ------------------------------------------------------------------ monitors
-
-// One monitor's layout: mode ("2560x1440@164.84" or "preferred"), position,
-// scale, rotation. Anything that is not a plain number or a plain mode is
-// refused rather than written into Lua.
-function cleanMonitor(entry) {
-  if (!entry || typeof entry !== "object") return null
-  var mode = String(entry["mode"] === undefined ? "preferred" : entry["mode"])
-  if (mode !== "preferred" && mode !== "highres" && mode !== "highrr"
-      && !/^[0-9]{3,5}x[0-9]{3,5}(@[0-9]{1,3}(\.[0-9]{1,3})?)?$/.test(mode)) return null
-  var x = Number(entry["x"] === undefined ? 0 : entry["x"])
-  var y = Number(entry["y"] === undefined ? 0 : entry["y"])
-  var scale = Number(entry["scale"] === undefined ? 1 : entry["scale"])
-  var transform = Number(entry["transform"] === undefined ? 0 : entry["transform"])
-  if (!isFinite(x) || !isFinite(y) || Math.abs(x) > 100000 || Math.abs(y) > 100000) return null
-  if (!isFinite(scale) || scale < 0.25 || scale > 8) return null
-  if (!(transform >= 0 && transform <= 7) || Math.floor(transform) !== transform) return null
-  return {
-    "mode": mode,
-    "x": Math.round(x),
-    "y": Math.round(y),
-    "scale": Math.round(scale * 100) / 100,
-    "transform": transform,
-    "enabled": entry["enabled"] !== false
-  }
-}
-
-function monitorEntry(state, description) {
-  var entry = state.monitors[String(description).replace(/^desc:/, "")]
-  return entry ? entry : null
-}
-
-// Sets one monitor's layout, from a description (with or without "desc:") and
-// the fields to change. Returns null when the result would not be valid.
-function setMonitor(state, description, fields) {
-  var key = String(description || "").replace(/^desc:/, "")
-  if (key.length === 0) return null
-  var current = state.monitors[key] || { "mode": "preferred", "x": 0, "y": 0, "scale": 1, "transform": 0, "enabled": true }
-  var merged = {}
-  for (var f in current) merged[f] = current[f]
-  for (var g in fields) merged[g] = fields[g]
-  var cleaned = cleanMonitor(merged)
-  if (!cleaned) return null
-  var next = cloneState(state)
-  next.monitors[key] = cleaned
-  return next
-}
-
-function removeMonitor(state, description) {
-  var next = cloneState(state)
-  delete next.monitors[String(description).replace(/^desc:/, "")]
-  return next
-}
-
-function monitorLuaLines(state) {
-  var lines = []
-  var keys = []
-  for (var key in state.monitors) keys.push(key)
-  keys.sort()
-  for (var i = 0; i < keys.length; i++) {
-    var m = state.monitors[keys[i]]
-    var out = "desc:" + keys[i]
-    if (m["enabled"] === false) {
-      lines.push("hl.monitor({ output = " + luaString(out) + ", disabled = true })")
-      continue
-    }
-    lines.push("hl.monitor({ output = " + luaString(out) + ", mode = " + luaString(m["mode"])
-      + ", position = " + luaString(m["x"] + "x" + m["y"]) + ", scale = " + m["scale"]
-      + ", transform = " + m["transform"] + " })")
-  }
-  return lines
-}
-
 // `guards` maps a rule's class to the process names to look for before
 // launching it, for apps found to start themselves through an XDG autostart
 // entry. Any other app is launched unconditionally.
@@ -653,13 +570,6 @@ function toLua(state, guards) {
   lines.push("")
   for (var h = 0; h < SLOT_HELPER.length; h++) lines.push(SLOT_HELPER[h])
   lines.push("")
-
-  var monitorLines = monitorLuaLines(state)
-  if (monitorLines.length > 0) {
-    lines.push("-- Monitor layout")
-    for (var ml = 0; ml < monitorLines.length; ml++) lines.push(monitorLines[ml])
-    lines.push("")
-  }
 
   var shortcut = shortcutOf(state)
   if (cleanShortcut(shortcut)) {
@@ -1192,6 +1102,13 @@ function classFromDesktopId(id) {
 // class no window will ever carry, flagged as verified. A declared class is
 // only usable when it looks like one: no template markers, no whitespace, no
 // shell or field-code characters.
+// The same test for a class that is already a rule: template markers and shell
+// or field-code characters are refused, but inner spaces are a real class.
+function isPlaceholderClass(cls) {
+  var value = String(cls || "")
+  return value.trim() !== value || /[@$%"'`]/.test(value)
+}
+
 function declaredClass(startupClass) {
   var value = String(startupClass || "").trim()
   if (value.length === 0) return ""
@@ -1279,11 +1196,28 @@ function respell(state, cls) {
   return upsert(state, live, rule["workspace"], rule["silent"], rule["label"], true, rule["command"])
 }
 
+// Fuzzy: a plain substring of the name, class or subtitle matches, and so does
+// the query's letters appearing in order inside the name or the class, so
+// "sts2" finds "Slay the Spire 2" and "ffx" finds "Firefox". Spaces in the
+// query are ignored for the in-order test, and it never spans two fields.
+function inOrder(query, text) {
+  var at = 0
+  for (var i = 0; i < text.length && at < query.length; i++)
+    if (text.charAt(i) === query.charAt(at)) at++
+  return at === query.length
+}
+
 function matches(query, row) {
   if (!query) return true
-  var q = String(query).toLowerCase()
-  var haystack = (String(row.name || "") + " " + String(row.cls || "") + " " + String(row.subtitle || "")).toLowerCase()
-  return haystack.indexOf(q) !== -1
+  var q = String(query).toLowerCase().trim()
+  if (q.length === 0) return true
+  var name = String(row.name || "").toLowerCase()
+  var cls = String(row.cls || "").toLowerCase()
+  var haystack = (name + " " + cls + " " + String(row.subtitle || "").toLowerCase())
+  if (haystack.indexOf(q) !== -1) return true
+  var squeezed = q.replace(/\s+/g, "")
+  if (squeezed.length < 2) return false
+  return inOrder(squeezed, name) || inOrder(squeezed, cls)
 }
 
 // QML loads this file with `import "Rules.js" as Rules` and has no `module`
@@ -1329,10 +1263,6 @@ if (typeof module !== "undefined") {
     launchCommand: launchCommand,
     parseAutostart: parseAutostart,
     parseHiddenEntries: parseHiddenEntries,
-    cleanMonitor: cleanMonitor,
-    monitorEntry: monitorEntry,
-    setMonitor: setMonitor,
-    removeMonitor: removeMonitor,
     updateCheckEnabled: updateCheckEnabled,
     workspaceBarEnabled: workspaceBarEnabled,
     workspaceNumberEnabled: workspaceNumberEnabled,

@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "dominikzajac.appspace",
   "name": "AppSpace",
-  "version": "0.6.2",
+  "version": "0.7.0",
   "author": "Dominik Zajac",
   "license": "MIT",
-  "description": "Where apps open, how your monitors are laid out, and workspaces per monitor on Omarchy 4.5: assign workspaces to screens, drag screens into place with a keep-or-revert safety net, and show each monitor's own workspaces in the bar.",
+  "description": "Where apps open and workspaces per monitor on Omarchy 4.6: assign workspaces to screens and show each monitor's own workspaces in the bar.",
   "kinds": [
     "bar-widget"
   ],
@@ -14,7 +14,7 @@
   },
   "barWidget": {
     "displayName": "AppSpace",
-    "description": "Where apps open, how your monitors are laid out, and workspaces per monitor on Omarchy 4.5: assign workspaces to screens, drag screens into place with a keep-or-revert safety net, and show each monitor's own workspaces in the bar.",
+    "description": "Where apps open and workspaces per monitor on Omarchy 4.6: assign workspaces to screens and show each monitor's own workspaces in the bar.",
     "category": "System",
     "allowMultiple": false,
     "defaultSection": "right"

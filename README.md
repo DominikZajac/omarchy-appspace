@@ -3,8 +3,7 @@
 ![AppSpace](preview.png)
 
 An Omarchy bar widget that manages where apps open: which workspace, and on
-which monitor, and how your monitors are laid out, without hand-editing the
-Hyprland config.
+which monitor, without hand-editing the Hyprland config.
 
 Click the monitor icon on the bar. Pick an app on the left, click a workspace on the
 right. The rule is written, Hyprland is reloaded, and if the app is already running
@@ -24,11 +23,11 @@ elsewhere.
 Delete the `require("hypr.appspace")` line from `~/.config/hypr/hyprland.lua` and remove
 `~/.config/hypr/appspace.lua`.
 
-**Upgrading to 0.6.0:** nothing to migrate; your rules carry over. New: a **Monitors**
-tab (layout, resolution, scale, rotation, placement by dragging) and, on Omarchy 4.5,
-workspaces per monitor (see below). If you used hyprmoncfg only to arrange your
-monitors, AppSpace can replace it: change one thing in AppSpace first so it saves your
-current layout, then run `hyprmoncfg unmanage`.
+**Upgrading to 0.7.0:** requires Omarchy 4.6. Screen layout, resolution, scale and
+rotation are Omarchy's own now, so the **Monitors** tab and the `monitor`, `monitors` and
+`keep` commands are gone. Rules and workspace assignments carry over unchanged. Layouts
+AppSpace saved earlier stay in `rules.json` but are no longer written to Hyprland; set
+them once in Omarchy's monitor settings.
 
 ### Uninstall
 
@@ -44,7 +43,7 @@ remove it too if you want nothing behind.
 ### Dependencies
 
 Nothing beyond a stock Omarchy 4 install: `hyprctl` (reload, config check, moving
-windows, listing monitors and their modes), `uwsm-app` (launch at startup, through Omarchy's `o.exec_on_start`),
+windows, listing monitors), `uwsm-app` (launch at startup, through Omarchy's `o.exec_on_start`),
 `xdg-settings` (which browser web apps open in), `pgrep`, `git` and `timeout` (the
 update check), and `sh`. The plugin
 reads `/proc/*/environ` of your own processes to learn a running Steam game's app id,
@@ -93,8 +92,6 @@ pinned to it, and whether it is always present.
   "LG Electronics (DisplayPort 2) · right". They are matched by `desc:` (make, model
   and serial), not by connector, so moving a cable to another port keeps the layout.
 
-**Monitors** is the screen layout. See [Monitors](#monitors).
-
 **Settings** is where the widget lives and how to open it. See [Settings](#settings).
 
 Switch views with the tabs or `Ctrl+Tab`.
@@ -133,34 +130,6 @@ globally underneath, in blocks of ten: the first monitor has 1-10, the next 11-2
   globally and switches Omarchy's per-monitor handling off (hyprmoncfg does, with
   `o.workspaces.enabled = false` in its generated file), AppSpace falls back to plain
   workspace numbers and writes monitor pins as workspace rules, as before.
-
-## Monitors
-
-The third tab lays out your screens. A map shows each one at its position and size.
-
-![Monitors view](preview-monitors.png)
-
-- **Drag a screen** to move it. It always snaps flush against a side of another
-  screen, sharing part of that edge, and snaps to the other screen's start, end or
-  middle when close. A spot on top of another screen is refused. Screens cannot be
-  left apart: the cursor could not cross the gap.
-- **Per screen:** resolution and refresh rate (largest first, from the modes the
-  screen offers), scale, rotation, and a placement dropdown ("Right of Samsung",
-  "Above LG").
-- **Keep or revert.** Every change keeps the previous layout for 15 seconds and undoes
-  itself unless you press **Keep**, so a layout that blanks the screen fixes itself.
-  Further changes inside that window revert to the layout from before the first.
-- **Saved per display** by make, model and serial (`desc:`), as `hl.monitor` rules in
-  the same generated module, so a layout comes back whenever that monitor does, whatever
-  port it is on. The first change saves every connected screen, so the others keep the
-  position they have.
-- **Omarchy's scale shortcut** (`Super+/`) and its monitor panel write the new scale into
-  `~/.config/hypr/monitors.lua`. AppSpace sees that and takes the scale over as the
-  saved one, so the two do not fight.
-
-Not included: named profiles and automatic switching between them (rules saved per
-display already cover plugging a screen in and out), VRR, bit depth and HDR settings,
-and turning a screen off from the panel.
 
 ## Settings
 
@@ -302,7 +271,7 @@ class. The launcher entry and the real window collapse into one row from then on
 |---|---|
 | type | filter the app list |
 | `↑` `↓` | move through the list |
-| `Tab` / `Shift+Tab` | walk the controls: tabs, workspace chips, monitor dropdowns, buttons |
+| `Tab` / `Shift+Tab` | walk the controls: tabs, workspace chips, buttons |
 | `←` `→` | move inside a chip group |
 | `Enter` / `Space` | activate the focused control |
 | `Ctrl+Tab` | switch between Apps and Workspaces |
@@ -322,17 +291,13 @@ omarchy-shell dominikzajac.appspace persist 6 on             # always-present wo
 omarchy-shell dominikzajac.appspace forget 6                 # drop workspace 6 and its pinned apps' rules
 omarchy-shell dominikzajac.appspace autostart spotify on     # launch at login; no workspace needed
 omarchy-shell dominikzajac.appspace updates off              # on | off | check | update
-omarchy-shell dominikzajac.appspace view workspaces          # apps | workspaces | monitors | settings
+omarchy-shell dominikzajac.appspace view workspaces          # apps | workspaces | settings
 omarchy-shell dominikzajac.appspace select vesktop
 omarchy-shell dominikzajac.appspace strip on                 # workspace strip in the bar; on | off
 omarchy-shell dominikzajac.appspace stripnumber off          # no slot number inside the active marker; on | off
 omarchy-shell dominikzajac.appspace icon off                 # hide the bar icon (needs a shortcut); on | off
 omarchy-shell dominikzajac.appspace shortcut "SUPER + ALT + A"   # key that opens the panel; "" removes it
 omarchy-shell dominikzajac.appspace toggle                   # open or close the panel
-omarchy-shell dominikzajac.appspace monitors                 # layout as saved
-omarchy-shell dominikzajac.appspace monitor "LG Electronics MP59G 0x01010101" 1920x1080@74.97 2102 575 1 0
-                                                             # description, mode, x, y, scale, rotation (0-3)
-omarchy-shell dominikzajac.appspace keep                     # keep a monitor change; revert undoes it
 ```
 
 IPC arguments are positional and all of them are required.
@@ -368,8 +333,6 @@ Hyprland has never seen.
   block yet, so on a fresh install the first session uses plain slot numbers until the
   next config reload (any change made in AppSpace triggers one). Plugging a monitor in or
   out without a reload can likewise leave a rule on the old id until the next reload.
-- Dragging in the Monitors tab only moves whole screens; rotating a screen changes its
-  size in the map, and the neighbours are not moved to make room.
 - `Silent` only governs where a *new* window is placed. Omarchy ships
   `focus_on_activate = true`, so an app that asks for attention later can still pull you
   to its workspace. Discord does this once it has finished loading. If an app does it

@@ -17,7 +17,7 @@ function buildState() {
   state = Rules.setWorkspaceMonitor(state, "3", "desc:" + LG)
   state = Rules.upsert(state, "vesktop", "3", true, "vesktop", true)
   state = Rules.upsert(state, "foot", "1", false, "foot", true)
-  return Rules.setMonitor(state, "desc:" + LG, { mode: "1920x1080@74.97", x: 2102, y: 575, scale: 1 })
+  return state
 }
 
 const HARNESS = `
@@ -53,8 +53,8 @@ function run(globalPlan, perMonitor, atLogin) {
   const harness = path.join(dir, "harness.lua")
   if (atLogin) {
     // Hyprland has not set its monitors up yet; Omarchy's block file from an earlier session is all there is.
-    fs.mkdirSync(path.join(dir, ".local", "state", "omarchy"), { recursive: true })
-    fs.writeFileSync(path.join(dir, ".local", "state", "omarchy", "monitor-workspaces"),
+    fs.mkdirSync(path.join(dir, ".local", "state", "omarchy", "monitors"), { recursive: true })
+    fs.writeFileSync(path.join(dir, ".local", "state", "omarchy", "monitors", "workspaces"),
       "0\tDP-2\t" + SAM + "\n1\tDP-3\t" + LG + "\n")
   }
   fs.writeFileSync(harness, "PERMONITOR = " + perMonitor + "\nNOMONITORS = " + !!atLogin + "\n" + HARNESS)
@@ -72,7 +72,7 @@ test("stock per-monitor Omarchy: slots become the owner's block ids, no monitor 
   assert.match(out, /window \^vesktop\$ 13 silent/)
   assert.match(out, /window \^foot\$ 1/)
   assert.match(out, /binds 6/)
-  assert.match(out, /monitors 1/)
+  assert.match(out, /monitors 0/)
 })
 
 test("a global plan (hyprmoncfg): plain ids, and the monitor pin goes to the workspace rule", { skip: !haveLua }, () => {
